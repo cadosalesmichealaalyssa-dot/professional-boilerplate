@@ -3,6 +3,7 @@ import express from 'express';
 import { config } from './config/env';
 import { AppDataSource } from './config/data-source';
 import { logger } from './utils/logger';
+import taskRoutes from './routes/taskRoutes';
 
 // Middleware
 import { 
@@ -46,6 +47,7 @@ app.use(requestLoggingMiddleware);
 app.use('/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/tasks', taskRoutes);
 
 // === ERROR HANDLING (must be last) ===
 

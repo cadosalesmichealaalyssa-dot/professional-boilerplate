@@ -7,6 +7,8 @@ import {
     Index
 } from 'typeorm';
 
+export type UserRole = 'user' | 'admin';
+
 @Entity('users')
 @Index('email')
 @Index(['verificationToken'], { unique: true })
@@ -25,23 +27,26 @@ export class User {
     @Column({ type: 'varchar', length: 255, select: false })
     password!: string;
 
+    @Column({ type: 'varchar', length: 20, default: 'user' })
+    role!: UserRole;
+
     @Column({ type: 'boolean', default: true })
     isActive!: boolean;
 
     @Column({ type: 'boolean', default: false })
     isVerified!: boolean;
 
-   @Column({ type: 'varchar', length: 255, nullable: true, select: false })
-   verificationToken!: string | null;
+    @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+    verificationToken!: string | null;
 
-   @Column({ type: 'datetime', nullable: true })
-   verificationTokenExpiry!: Date | null;
+    @Column({ type: 'datetime', nullable: true })
+    verificationTokenExpiry!: Date | null;
 
-   @Column({ type: 'varchar', length: 255, nullable: true, select: false })
-   resetPasswordToken!: string | null;
+    @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+    resetPasswordToken!: string | null;
 
-   @Column({ type: 'datetime', nullable: true })
-   resetPasswordExpiry!: Date | null;
+    @Column({ type: 'datetime', nullable: true })
+    resetPasswordExpiry!: Date | null;
 
     @Column({ type: 'int', nullable: true })
     age!: number;

@@ -75,3 +75,48 @@ Because the project is built with a modular structure, adding something like a P
 
 8. What additional features would you add to make this boilerplate even more production-ready?
 To take it even further, I'd definitely want to add JWT user authentication and role-based permissions so endpoints can be properly secured. Setting up automated tests with Jest and Supertest, containerizing everything with Docker, and adding Swagger for API docs would also make it feel like a complete industry-grade boilerplate.
+
+# Activity 10
+1. Why is email verification important for security? What problems does it prevent?
+- It prevents fake or spam bot sign-ups, typo-squatting/accidental registration under someone else's email address, and ensures that sensitive account recovery emails are only sent to a legitimate, verified inbox.
+2. Explain the "always return success" pattern in forgot password. Why is it a security best practice?
+- When POST /api/auth/forgot-password receives an email, it returns the same 200 OK message whether the email is in the database or not. This prevents attackers from probing the endpoint to discover which email addresses have accounts on your platform, protecting user privacy and blocking targeted phishing or credential-stuffing attacks.
+3. What's the difference between a verification token and a reset token? Why do they have different expiration times?
+
+- Verification token: Confirms ownership of an email address right after registration so isVerified can be set to true. 
+
+- Reset token: Grants full authority to overwrite an existing account's password. It has a much shorter expiration window because an attacker who gains temporary access to an unlocked device or email inbox could otherwise take over the account if the link stayed valid for days.
+
+4. Why do we use crypto.randomBytes(32) instead of Math.random() or Date.now() for token generation?
+- Math.random() is a predictable pseudo-random number generator (PRNG) and Date.now() is based on the current timestamp—both can be guessed or brute-forced by an attacker who knows roughly when a request was made. crypto.randomBytes(32) uses a cryptographically secure pseudo-random number generator (CSPRNG) producing 256 bits of high-entropy randomness, making tokens practically impossible to predict or brute-force.
+
+5. What happens if a user never verifies their email? How does your system handle this?
+- If a user never verifies their email, isVerified remains false (0) in the database and AuthService.login blocks them from logging in (returning an error instructing them to verify their email first). If their initial verification token expires, they can request a fresh token using POST /api/auth/resend-verification without needing to re-register.
+
+6. Explain why tokens are cleared after use. What security risk does this prevent?
+- Setting verificationToken or resetPasswordToken (and their expiry fields) to null immediately after successful use enforces one-time use. This prevents replay attacks, where someone who intercepts the URL, views browser history, or accesses an old email later could reuse the same token to re-verify or reset the password again.
+
+7. What is email enumeration and how does your implementation prevent it?
+- Email enumeration is an attack where a malicious actor submits lists of email addresses to authentication endpoints and uses different error messages, status codes, or response times to determine which emails are registered. Our implementation prevents it on forgot-password by returning the exact same generic 200 OK success message regardless of whether the email exists in the database.
+
+8. If you had to implement two-factor authentication (2FA) on top of this system, how would you approach it?
+
+Add twoFactorEnabled (boolean) and twoFactorSecret (or OTP code + expiry) columns to the User entity.
+
+During /login, after verifying email + password, if twoFactorEnabled is true, issue a short-lived temporary/pending token instead of a full session JWT.
+
+Require the user to submit a 6-digit Time-based One-Time Password (TOTP via an authenticator app like Google Authenticator using speakeasy/otplib) or an email/SMS OTP to a /api/auth/verify-2fa endpoint before issuing the final JWT.
+
+9. What are the trade-offs between using Ethereal (test service) vs. SendGrid (production service)?
+
+Ethereal: Free, zero domain setup, captures emails in a fake web inbox so you never accidentally spam real users during development—but emails are never actually delivered to real inboxes, credentials expire/reset, and it cannot be used in production.
+
+SendGrid: Delivers real emails at scale with high deliverability, analytics, webhooks, and SLA guarantees—but requires an account, API key management, domain authentication (SPF/DKIM/DMARC), billing tiers, and careful handling in dev/staging so test emails aren't sent to real addresses.
+
+10. How would you handle a situation where a user's email provider marks your emails as spam?
+
+Authenticate your sending domain: Configure SPF, DKIM, and DMARC DNS records so receiving mail servers can verify your server is authorized to send on behalf of your domain.
+
+Improve email content & headers: Send both clean HTML and plain-text (text) versions, use a consistent, recognizable From address (e.g., noreply@yourdomain.com), and avoid spam-triggering phrasing or broken links.
+
+Monitor reputation & fallback: Use a reputable transactional email provider (like SendGrid or AWS SES) with dedicated IPs/bounce handling, and give users a clear UI prompt to check their spam folder or trigger resend-verification.
